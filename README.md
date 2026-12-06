@@ -11,6 +11,7 @@ make # debug
 make debug
 make release
 make clean
+make check # build and run a REPL smoke test
 ```
 
 ## Run
