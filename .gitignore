@@ -1,4 +1,3 @@
-# build artifacts
 alisp
 *.o
 *.a
@@ -7,12 +6,10 @@ alisp
 *.exe
 a.out
 
-# common build dirs
 build/
 bin/
 dist/
 
-# vim
 *.swp
 *.swo
 *.swn
@@ -21,5 +18,4 @@ dist/
 .netrwhist
 .vim/
 
-# debug artifacts
 *.dSYM
