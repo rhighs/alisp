@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 
 #include <editline/readline.h>
 
@@ -9,42 +8,9 @@
 #include "types.h"
 #include "alisp.h"
 
-static
-i32 __read_file_size(const char *filepath) {
-    struct stat stat_buf;
-    int rc = stat(filepath, &stat_buf);
-    return rc == 0 ? stat_buf.st_size : -1;
-}
-
-u32 io_read_file(const char* filepath, u8 **buf_ptr) {
-    FILE *file = fopen(filepath, "rb");
-
-    i32 filesize = __read_file_size(filepath);
-    if (filesize == -1) {
-        *buf_ptr = NULL;
-        return 0;
-    }
-
-    u8* buffer = (u8*)malloc(filesize + 1);
-    while (!feof(file)) {
-        fread(buffer, 1, filesize, file);
-    }
-    fclose(file);
-    buffer[filesize] = '\0';
-    *buf_ptr = buffer;
-    return filesize;
-}
-
 i32 main(i32 argc, char** argv) {
-    if (argc > 1) {
-        if (!strcmp(argv[0], "--help")) {
-            puts("Usage: alisp <source-file>");
-            return 0;
-        }
-
-        u8 source[512];
-        const char *filepath = argv[1];
-        u64 size = io_read_file(filepath, (u8 **)&source);
+    if (argc > 1 && !strcmp(argv[1], "--help")) {
+        puts("Usage: alisp [source-file]");
         return 0;
     }
 
@@ -64,10 +30,30 @@ i32 main(i32 argc, char** argv) {
             " alisp  : /^/ <expr>* /$/ ;                                        ",
             Number, Symbol, Sexpr, Qexpr, Expr, Alisp);
 
-    puts("Alisp Version 0.0.1");
-
     lenv *env = lenv_new();
     lenv_add_builtins(env);
+
+    if (argc > 1) {
+        mpc_result_t r;
+        const i32 ok = mpc_parse_contents(argv[1], Alisp, &r);
+        if (ok) {
+            const mpc_ast_t *root = r.output;
+            for (i32 i = 0; i < root->children_num; i++) {
+                if (!strstr(root->children[i]->tag, "expr")) continue;
+                lval *x = lval_eval(env, lval_read(root->children[i]));
+                lval_println(x);
+                lval_del(x);
+            }
+            mpc_ast_delete(r.output);
+        } else {
+            mpc_err_print(r.error);
+            mpc_err_delete(r.error);
+        }
+        mpc_cleanup(6, Number, Symbol, Qexpr, Sexpr, Expr, Alisp);
+        return ok ? 0 : 1;
+    }
+
+    puts("Alisp Version 0.0.1");
     while (1) {
         char *input = readline("alisp> ");
         add_history(input);

@@ -19,11 +19,11 @@ make check # build and run a REPL smoke test
 ### REPL
 
 ```sh
-./alisp
+./build/bin/alisp-dev
 ```
 
 ### Run a source file
 
 ```sh
-./alisp examples/arith.al
+./build/bin/alisp-dev examples/arith.al
 ```
